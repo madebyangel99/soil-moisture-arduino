@@ -116,6 +116,7 @@ soil-moisture-iot/
 - [x] Practicum Module 1
 - [x] Practicum Module 2
 - [x] Practicum Module 3
+- [x] Practicum Module 6
 - [x] Main Project Development
 - [x] Hardware Integration
 - [x] Testing & Evaluation
