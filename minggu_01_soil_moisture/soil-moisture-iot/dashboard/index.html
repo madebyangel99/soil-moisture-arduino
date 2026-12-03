@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Kelembapan Tanah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#edf1ec; --surface:#fafcf9; --surface2:#e3e9e1; --fg:#18231d; --muted:#5a695f; --line:#d0d9cf;
+  --wet:#0a7586; --dry:#b4521a; --pump:#2a5fc4; --led-red:#d23a2a; --led-green:#1f9a52; --focus:#0a7586;
+  --font-display:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1411; --surface:#161f19; --surface2:#1f2b23; --fg:#e5ede7; --muted:#92a398; --line:#2a372e;
+  --wet:#4cc2d3; --dry:#ec8d52; --pump:#7aaaff; --led-red:#ff6a58; --led-green:#4cd184; --focus:#4cc2d3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --surface:#161f19; --surface2:#1f2b23; --fg:#e5ede7; --muted:#92a398; --line:#2a372e;
+  --wet:#4cc2d3; --dry:#ec8d52; --pump:#7aaaff; --led-red:#ff6a58; --led-green:#4cd184; --focus:#4cc2d3; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font-body);
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--font-display);margin:0;text-wrap:balance}
+h1{font-size:1.6rem;line-height:1.15}
+h2{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.num{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.title{min-width:0}
+.title p{margin:2px 0 0;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--wet);border-color:var(--wet);color:var(--bg);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--surface2);font-size:.85rem;font-weight:500}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.pill[data-mode="serial"] .dot{background:var(--led-green)}
+.pill[data-mode="demo"] .dot{background:var(--dry)}
+.pill[data-mode="log"] .dot{background:var(--pump)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.card>h2{margin-bottom:10px}
+
+.gauge{display:flex;flex-direction:column;align-items:center}
+.gauge svg{width:100%;max-width:300px;height:auto;overflow:visible}
+.g-track{fill:none;stroke:var(--surface2);stroke-width:14;stroke-linecap:round}
+.g-val{fill:none;stroke:var(--wet);stroke-width:14;stroke-linecap:round;transition:stroke-dasharray .4s,stroke .3s}
+.g-val.dry{stroke:var(--dry)}
+.g-tick{stroke:var(--fg);stroke-width:2}
+.gauge .big{font:700 2.6rem/1 var(--font-display);margin-top:-52px}
+.gauge .sub{color:var(--muted);font-size:.85rem;margin-top:6px}
+.state{margin-top:10px;font-weight:600;font-size:1rem}
+.state.wet{color:var(--wet)} .state.dry{color:var(--dry)}
+
+.pump{display:flex;flex-direction:column;gap:14px}
+.pump-state{display:flex;align-items:center;gap:12px}
+.pump-badge{font:700 1.8rem/1 var(--font-display);padding:10px 16px;border-radius:10px;background:var(--surface2);color:var(--muted)}
+.pump-badge.on{background:var(--pump);color:var(--bg)}
+.leds{display:flex;gap:18px;flex-wrap:wrap}
+.led{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+.led i{width:16px;height:16px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
+.led.on i{border-color:transparent}
+.led.red.on i{background:var(--led-red);box-shadow:0 0 10px var(--led-red)}
+.led.green.on i{background:var(--led-green);box-shadow:0 0 10px var(--led-green)}
+.led.on{color:var(--fg)}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+dt{color:var(--muted)} dd{margin:0;text-align:right;font-weight:500}
+
+.chart-head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:.82rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;background:var(--wet)}
+.sw.band{height:10px;background:var(--dry);opacity:.25;border-radius:2px}
+.sw.pumpband{height:10px;background:var(--pump);opacity:.3;border-radius:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--surface);border:0;padding:6px 12px;cursor:pointer;min-height:34px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--wet);color:var(--bg);font-weight:600}
+.plot{position:relative;height:clamp(220px,38vw,340px)}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:.8rem;white-space:nowrap;transform:translate(-50%,-110%);z-index:2}
+.tip[hidden]{display:none}
+
+.events{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.events li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);align-items:center}
+.events .tag{font-weight:600;font-size:.78rem;padding:2px 8px;border-radius:6px;background:var(--surface2)}
+.events .tag.on{background:var(--pump);color:var(--bg)}
+.empty{color:var(--muted);padding:8px 4px}
+.console{font:12px/1.55 var(--font-mono);background:var(--surface2);border-radius:8px;padding:10px 12px;height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.console .t{color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:20rem}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+.settings{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
+.settings label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:.82rem}
+.settings input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;color:var(--fg)}
+details summary{cursor:pointer;font-family:var(--font-display);font-weight:500}
+details[open] summary{margin-bottom:12px}
+.note{color:var(--muted);font-size:.82rem;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:calc(100% - 32px);z-index:5}
+.toast[hidden]{display:none}
+@media (max-width:520px){h1{font-size:1.35rem}.btn{flex:1 1 auto}.gauge .big{font-size:2.2rem}}
+@media (prefers-reduced-motion:reduce){.g-val{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>Dashboard Kelembapan Tanah</h1>
+      <p>Arduino Uno &middot; sensor di A0 &middot; pompa lewat relay pin 7</p>
+    </div>
+    <div class="toolbar">
+      <span class="pill" id="modePill" data-mode="demo" role="status" aria-live="polite"><span class="dot"></span><span id="modeText">Mode demo</span></span>
+      <button class="btn primary" id="btnConnect" type="button">Hubungkan Arduino</button>
+      <button class="btn" id="btnDemo" type="button">Demo</button>
+      <label class="btn" for="fileLog" style="display:inline-flex;align-items:center">Muat log</label>
+      <input id="fileLog" type="file" accept=".txt,.log,.csv,text/plain" hidden>
+    </div>
+  </header>
+
+  <section class="grid" aria-label="Ringkasan">
+    <div class="card gauge">
+      <h2 style="align-self:flex-start">Kelembapan tanah</h2>
+      <svg viewBox="0 0 200 112" role="img" aria-label="Pengukur kelembapan">
+        <path class="g-track" d="M20 100 A80 80 0 0 1 180 100" pathLength="100"/>
+        <path class="g-val" id="gVal" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" stroke-dasharray="0 100"/>
+        <line class="g-tick" id="gTick" x1="0" y1="0" x2="0" y2="0"/>
+      </svg>
+      <div class="big num" id="pct">--%</div>
+      <div class="sub num">A0 = <span id="raw">---</span> dari 1023 &middot; garis = ambang</div>
+      <div class="state" id="stateText">Menunggu data</div>
+    </div>
+
+    <div class="card pump">
+      <h2>Pompa dan indikator</h2>
+      <div class="pump-state">
+        <div class="pump-badge" id="pumpBadge">--</div>
+        <div style="color:var(--muted)">Relay pin 7</div>
+      </div>
+      <div class="leds">
+        <span class="led red" id="ledRed"><i></i>LED merah (pin 6)</span>
+        <span class="led green" id="ledGreen"><i></i>LED hijau (pin 5)</span>
+      </div>
+      <dl>
+        <dt>Program</dt><dd id="fw">tidak diketahui</dd>
+        <dt>Pompa menyala</dt><dd class="num" id="cycles">0 kali</dd>
+        <dt>Total durasi ON</dt><dd class="num" id="onTime">0 dtk</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Statistik sesi</h2>
+      <dl>
+        <dt>Terendah</dt><dd class="num" id="sMin">---</dd>
+        <dt>Rata-rata</dt><dd class="num" id="sAvg">---</dd>
+        <dt>Tertinggi</dt><dd class="num" id="sMax">---</dd>
+        <dt>Jumlah sampel</dt><dd class="num" id="sN">0</dd>
+        <dt>Pembaruan terakhir</dt><dd class="num" id="sLast">--:--:--</dd>
+      </dl>
+      <p class="note">Nilai A0 tinggi berarti tanah kering. Persen dihitung dari kalibrasi di bagian Pengaturan.</p>
+      <div style="margin-top:12px"><button class="btn" id="btnCopy" type="button">Salin data sebagai CSV</button></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Grafik">
+    <div class="chart-head">
+      <h2>Pembacaan A0</h2>
+      <div class="seg" role="group" aria-label="Rentang grafik" id="range">
+        <button type="button" data-n="120" aria-pressed="true">1 mnt</button>
+        <button type="button" data-n="600" aria-pressed="false">5 mnt</button>
+        <button type="button" data-n="1800" aria-pressed="false">15 mnt</button>
+        <button type="button" data-n="0" aria-pressed="false">Semua</button>
+      </div>
+    </div>
+    <div class="legend" style="margin-bottom:10px">
+      <span><i class="sw"></i>A0 (rata-rata 10 sampel)</span>
+      <span><i class="sw band"></i>Pita histeresis</span>
+      <span><i class="sw pumpband"></i>Pompa ON</span>
+    </div>
+    <div class="plot" id="plot"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Riwayat pompa</h2>
+      <ul class="events" id="events"><li class="empty">Belum ada perubahan status pompa.</li></ul>
+    </div>
+    <div class="card">
+      <h2>Serial monitor (9600 baud)</h2>
+      <div class="console" id="console" tabindex="0" aria-label="Keluaran serial"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Pengaturan dan pemetaan pin</summary>
+      <div class="settings">
+        <label for="cAmbang">Ambang kering (A0)<input id="cAmbang" type="number" min="0" max="1023" value="500" inputmode="numeric"></label>
+        <label for="cHist">Histeresis<input id="cHist" type="number" min="0" max="200" value="20" inputmode="numeric"></label>
+        <label for="cWet">A0 saat basah penuh<input id="cWet" type="number" min="0" max="1023" value="250" inputmode="numeric"></label>
+        <label for="cDry">A0 saat kering penuh<input id="cDry" type="number" min="0" max="1023" value="650" inputmode="numeric"></label>
+      </div>
+      <p class="note">Samakan ambang dan histeresis dengan <code>ambangKering</code> dan <code>histeresis</code> di firmware agar pita pada grafik tepat. Status pompa selalu mengikuti teks dari Arduino, bukan dihitung ulang di sini.</p>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Komponen</th><th>Pin</th><th>Aturan</th></tr></thead>
+          <tbody>
+            <tr><td>Sensor tanah</td><td>A0</td><td>A0 &lt; ambang &minus; histeresis: basah</td></tr>
+            <tr><td>Relay (pompa)</td><td>7</td><td>A0 &ge; ambang + histeresis: pompa ON</td></tr>
+            <tr><td>LED merah</td><td>6</td><td>Menyala saat tanah kering</td></tr>
+            <tr><td>LED hijau</td><td>5</td><td>Menyala saat tanah basah</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const cfg={ambang:500,hist:20,wet:250,dry:650};
+const st={samples:[],events:[],mode:'demo',range:120,hover:null,cycles:0,fw:null,port:null,reader:null,demoTimer:null,raf:0};
+const MAX=6000;
+
+/* ---------- util ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmtT=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const fmtDur=ms=>{const s=Math.round(ms/1000);if(s<60)return s+' dtk';const m=Math.floor(s/60);return m+' mnt '+pad(s%60)+' dtk'};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pctOf=raw=>clamp((cfg.dry-raw)/Math.max(1,cfg.dry-cfg.wet)*100,0,100);
+let toastT;
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4500)}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+
+/* ---------- ingest ---------- */
+const cons=$('console');
+function logLine(text,t){
+  const row=document.createElement('div');
+  row.innerHTML='<span class="t"></span> <span class="m"></span>';
+  row.firstChild.textContent=fmtT(t);row.lastChild.textContent=text;
+  cons.appendChild(row);
+  while(cons.childNodes.length>200)cons.removeChild(cons.firstChild);
+  cons.scrollTop=cons.scrollHeight;
+}
+function ingest(line,t){
+  line=line.trim();if(!line)return;
+  t=t||Date.now();
+  logLine(line,t);
+  const mm=/mode\s+(NON-?BLOCKING|BLOCKING)/i.exec(line);
+  if(mm){st.fw=/NON/i.test(mm[1])?'Non-blocking (millis)':'Blocking (delay)';return}
+  const m=/A0\s*:\s*(\d+)\s*->\s*(.*)$/i.exec(line);
+  if(!m)return;
+  const v=+m[1],pump=/pompa\s+ON/i.test(m[2]);
+  const prev=st.samples[st.samples.length-1];
+  if(prev&&prev.pump!==pump){st.events.unshift({t,v,pump});if(pump)st.cycles++;if(st.events.length>60)st.events.pop()}
+  else if(!prev&&pump)st.cycles++;
+  st.samples.push({t,v,pump});
+  if(st.samples.length>MAX)st.samples.shift();
+  schedule();
+}
+function reset(){st.samples=[];st.events=[];st.cycles=0;st.fw=null;cons.textContent='';schedule()}
+
+/* ---------- render ---------- */
+function schedule(){if(!st.raf)st.raf=requestAnimationFrame(()=>{st.raf=0;render()})}
+function setMode(m,label){
+  st.mode=m;$('modePill').dataset.mode=m;$('modeText').textContent=label;
+  $('btnConnect').textContent=m==='serial'?'Putuskan':'Hubungkan Arduino';
+}
+function render(){
+  const s=st.samples,last=s[s.length-1];
+  if(last){
+    const p=pctOf(last.v);
+    $('pct').textContent=Math.round(p)+'%';
+    $('raw').textContent=last.v;
+    const g=$('gVal');g.setAttribute('stroke-dasharray',p+' 100');g.classList.toggle('dry',last.pump);
+    const sx=$('stateText');sx.textContent=last.pump?'Tanah kering, pompa ON':'Tanah basah, pompa OFF';
+    sx.className='state '+(last.pump?'dry':'wet');
+    const b=$('pumpBadge');b.textContent=last.pump?'ON':'OFF';b.classList.toggle('on',last.pump);
+    $('ledRed').classList.toggle('on',last.pump);$('ledGreen').classList.toggle('on',!last.pump);
+    $('sLast').textContent=fmtT(last.t);
+  }
+  const tp=pctOf(cfg.ambang),a=Math.PI*(1-tp/100),tk=$('gTick');
+  tk.setAttribute('x1',100+70*Math.cos(a));tk.setAttribute('y1',100-70*Math.sin(a));
+  tk.setAttribute('x2',100+90*Math.cos(a));tk.setAttribute('y2',100-90*Math.sin(a));
+  $('fw').textContent=st.fw||'tidak diketahui';
+  $('cycles').textContent=st.cycles+' kali';
+  if(s.length){
+    let mn=1e9,mx=-1,sum=0,on=0;
+    for(let i=0;i<s.length;i++){const v=s[i].v;if(v<mn)mn=v;if(v>mx)mx=v;sum+=v;if(i&&s[i-1].pump)on+=s[i].t-s[i-1].t}
+    $('sMin').textContent=mn;$('sMax').textContent=mx;$('sAvg').textContent=Math.round(sum/s.length);
+    $('onTime').textContent=fmtDur(on);
+  }else{['sMin','sMax','sAvg'].forEach(i=>$(i).textContent='---');$('onTime').textContent='0 dtk'}
+  $('sN').textContent=s.length;
+  const ul=$('events');
+  if(!st.events.length)ul.innerHTML='<li class="empty">Belum ada perubahan status pompa.</li>';
+  else{ul.textContent='';st.events.forEach(e=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span class="tag"></span><span></span><span class="num" style="color:var(--muted)"></span>';
+    const tag=li.children[0];tag.textContent=e.pump?'Pompa ON':'Pompa OFF';if(e.pump)tag.classList.add('on');
+    li.children[1].textContent=(e.pump?'Tanah kering':'Tanah basah')+', A0 = '+e.v;
+    li.children[2].textContent=fmtT(e.t);ul.appendChild(li)})}
+  draw();
+}
+
+/* ---------- chart ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),plot=$('plot'),tip=$('tip');
+let geo=null;
+function visible(){const s=st.samples;return st.range?s.slice(-st.range):s}
+function draw(){
+  const w=plot.clientWidth,h=plot.clientHeight,dpr=window.devicePixelRatio||1;
+  if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const cFg=css('--fg'),cMuted=css('--muted'),cLine=css('--line'),cWet=css('--wet'),cDry=css('--dry'),cPump=css('--pump'),cSurf=css('--surface');
+  const s=visible();
+  const small=w<520,L=small?34:42,R=small?8:12,T=10,B=24;
+  const pw=w-L-R,ph=h-T-B;
+  ctx.font='11px '+css('--font-body');
+  const lo=cfg.ambang-cfg.hist,hi=cfg.ambang+cfg.hist;
+  let mn=Math.min(lo,...s.map(x=>x.v)),mx=Math.max(hi,...s.map(x=>x.v));
+  mn=Math.floor((mn-15)/50)*50;mx=Math.ceil((mx+15)/50)*50;if(mx-mn<100)mx=mn+100;
+  const y=v=>T+ph*(1-(v-mn)/(mx-mn));
+  geo={L,R,T,B,pw,ph,mn,mx,y,s,w,h};
+  ctx.textBaseline='middle';ctx.textAlign='right';ctx.lineWidth=1;
+  const step=(mx-mn)>400?100:50;
+  for(let v=mn;v<=mx;v+=step){
+    const yy=Math.round(y(v))+.5;
+    ctx.strokeStyle=cLine;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(L+pw,yy);ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillStyle=cMuted;ctx.fillText(v,L-6,yy);
+  }
+  ctx.fillStyle=cDry;ctx.globalAlpha=.16;ctx.fillRect(L,y(hi),pw,y(lo)-y(hi));ctx.globalAlpha=1;
+  ctx.strokeStyle=cDry;ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  [hi,lo].forEach(v=>{ctx.beginPath();ctx.moveTo(L,y(v));ctx.lineTo(L+pw,y(v));ctx.stroke()});ctx.setLineDash([]);
+  if(!s.length){ctx.fillStyle=cMuted;ctx.textAlign='center';ctx.fillText('Menunggu data dari Arduino',L+pw/2,T+ph/2);return}
+  const t0=s[0].t,t1=s[s.length-1].t,span=Math.max(1,t1-t0);
+  const x=t=>L+pw*((t-t0)/span);
+  geo.x=x;geo.t0=t0;geo.span=span;
+  ctx.fillStyle=cPump;ctx.globalAlpha=.22;
+  for(let i=0;i<s.length-1;i++){if(s[i].pump){const xa=x(s[i].t),xb=x(s[i+1].t);ctx.fillRect(xa,T,Math.max(1,xb-xa),ph)}}
+  ctx.globalAlpha=1;
+  ctx.strokeStyle=cWet;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();
+  s.forEach((p,i)=>{i?ctx.lineTo(x(p.t),y(p.v)):ctx.moveTo(x(p.t),y(p.v))});ctx.stroke();
+  const e=s[s.length-1];ctx.fillStyle=cWet;ctx.strokeStyle=cSurf;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x(e.t),y(e.v),4.5,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=cMuted;ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText(fmtT(t0),L,h-B+8);
+  ctx.textAlign='right';ctx.fillText(fmtT(t1),L+pw,h-B+8);
+  ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle=cDry;
+  if(!small)ctx.fillText('ON \u2265 '+hi,L+6,y(hi)-3);
+  ctx.textBaseline='top';if(!small)ctx.fillText('OFF < '+lo,L+6,y(lo)+3);
+  if(st.hover!=null){
+    let best=0,bd=1e18;
+    for(let i=0;i<s.length;i++){const d=Math.abs(x(s[i].t)-st.hover);if(d<bd){bd=d;best=i}}
+    const p=s[best],px=x(p.t),py=y(p.v);
+    ctx.strokeStyle=cFg;ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,T);ctx.lineTo(px,T+ph);ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillStyle=cWet;ctx.strokeStyle=cSurf;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();ctx.stroke();
+    tip.hidden=false;
+    tip.textContent=fmtT(p.t)+'  A0 '+p.v+' ('+Math.round(pctOf(p.v))+'%)  pompa '+(p.pump?'ON':'OFF');
+    const tw=tip.offsetWidth/2;tip.style.left=clamp(px,tw+2,w-tw-2)+'px';tip.style.top=Math.max(py,40)+'px';
+  }else tip.hidden=true;
+}
+function hoverAt(ev){const r=cv.getBoundingClientRect();st.hover=ev.clientX-r.left;draw()}
+cv.addEventListener('pointermove',hoverAt);
+cv.addEventListener('pointerdown',hoverAt);
+cv.addEventListener('pointerleave',()=>{st.hover=null;draw()});
+new ResizeObserver(draw).observe(plot);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- controls ---------- */
+$('range').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  st.range=+b.dataset.n;
+  [...$('range').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw();
+});
+[['cAmbang','ambang'],['cHist','hist'],['cWet','wet'],['cDry','dry']].forEach(([id,k])=>{
+  $(id).addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(!isNaN(v)){cfg[k]=v;schedule()}});
+});
+$('btnCopy').addEventListener('click',async()=>{
+  const csv='waktu,a0,persen,pompa\n'+st.samples.map(p=>[new Date(p.t).toISOString(),p.v,pctOf(p.v).toFixed(1),p.pump?1:0].join(',')).join('\n');
+  try{await navigator.clipboard.writeText(csv);toast('CSV disalin: '+st.samples.length+' baris')}
+  catch(e){const ta=document.createElement('textarea');ta.value=csv;document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'CSV disalin: '+st.samples.length+' baris':'Salin gagal. Izinkan akses papan klip.')}
+});
+$('fileLog').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const lines=(await f.text()).split(/\r?\n/);
+  stopSerial();stopDemo();reset();
+  const data=lines.filter(l=>l.trim());
+  const now=Date.now();let n=0;
+  data.forEach((l,i)=>{ingest(l,now-(data.length-i)*500);if(/A0\s*:/i.test(l))n++});
+  setMode('log','Log: '+f.name);
+  toast(n?n+' pembacaan dimuat dari '+f.name:'Tidak ada baris berformat "A0 : nilai -> ..." di file ini.');
+  e.target.value='';
+});
+
+/* ---------- Web Serial ---------- */
+async function startSerial(known){
+  if(!('serial' in navigator)){toast('Browser ini belum mendukung Web Serial. Buka file dashboard di Chrome atau Edge pada komputer.');return}
+  let port=known;
+  try{if(!port)port=await navigator.serial.requestPort();await port.open({baudRate:9600})}
+  catch(e){toast(e&&e.name==='NotFoundError'?'Tidak ada port dipilih.':'Port gagal dibuka. Tutup Serial Monitor PlatformIO lalu coba lagi.');return}
+  stopDemo();reset();st.port=port;setMode('serial','Terhubung 9600 baud');
+  const dec=new TextDecoderStream();const closed=port.readable.pipeTo(dec.writable).catch(()=>{});
+  const reader=dec.readable.getReader();st.reader={reader,closed};
+  let buf='';
+  (async()=>{
+    try{for(;;){const {value,done}=await reader.read();if(done)break;
+      buf+=value;const parts=buf.split(/\r?\n/);buf=parts.pop();parts.forEach(l=>ingest(l))}}
+    catch(e){}
+    if(st.port===port){await stopSerial();setMode('idle','Terputus');toast('Koneksi serial terputus.')}
+  })();
+}
+async function stopSerial(){
+  const port=st.port,r=st.reader;st.port=null;st.reader=null;
+  try{if(r){await r.reader.cancel();await r.closed}}catch(e){}
+  try{if(port)await port.close()}catch(e){}
+}
+$('btnConnect').addEventListener('click',async()=>{
+  if(st.mode==='serial'){await stopSerial();setMode('idle','Terputus')}else startSerial();
+});
+
+/* ---------- demo ---------- */
+const sim={raw:445,pump:false};
+function simStep(t){
+  const drift=sim.pump?-(7+Math.random()*4):(1.1+Math.random()*1.3);
+  sim.raw=clamp(sim.raw+drift+(Math.random()-.5)*2,200,800);
+  const v=Math.round(sim.raw);
+  if(!sim.pump&&v>=cfg.ambang+cfg.hist)sim.pump=true;
+  else if(sim.pump&&v<cfg.ambang-cfg.hist)sim.pump=false;
+  ingest('A0 : '+v+(sim.pump?' -> Tanah kering, pompa ON':' -> Tanah basah, pompa OFF'),t);
+}
+function startDemo(){
+  stopSerial();stopDemo();reset();sim.raw=445;sim.pump=false;
+  const now=Date.now(),n=130;
+  ingest('Soil moisture - mode NON-BLOCKING',now-n*500-500);
+  for(let i=n;i>0;i--)simStep(now-i*500);
+  setMode('demo','Mode demo (data simulasi)');
+  st.demoTimer=setInterval(()=>simStep(Date.now()),500);
+}
+function stopDemo(){clearInterval(st.demoTimer);st.demoTimer=null}
+$('btnDemo').addEventListener('click',startDemo);
+
+/* Sambung otomatis ke Arduino yang pernah diizinkan; jika tidak ada atau gagal, mulai demo. */
+(async()=>{
+  if('serial' in navigator){
+    navigator.serial.addEventListener('connect',e=>{if(st.mode!=='serial')startSerial(e.target)});
+    try{
+      const ports=await navigator.serial.getPorts();
+      if(ports.length){await startSerial(ports[0]);if(st.mode==='serial')return}
+    }catch(e){}
+  }
+  startDemo();
+})();
+})();
+</script>
+</body>
+</html>
