@@ -1,0 +1,17 @@
+# Lab-4 Minggu 6 — Broker Eclipse Mosquitto 2.0
+# Jalankan:  docker compose up
+# Reset total (hapus retained + persistent session):  docker compose down -v
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto-lab4
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT TCP
+      - "9001:9001"   # MQTT over WebSocket
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+
+volumes:
+  mosquitto_data:
