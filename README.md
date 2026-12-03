@@ -1,6 +1,6 @@
-# 🔥 IoT Practicum & Project Repository
+# 🌱 IoT Practicum & Project Repository
 
-> Repository dokumentasi dan implementasi praktikum Internet of Things (IoT), mulai dari latihan per modul hingga proyek utama berbasis ESP32, sensor, dan cloud notification.
+> Repository dokumentasi dan implementasi praktikum Internet of Things (IoT), mulai dari latihan per modul hingga proyek utama monitoring kelembapan tanah berbasis Arduino Uno.
 
 ## 👩‍💻 About This Repository
 
@@ -12,33 +12,85 @@ The repository is organized into **Practicum Modules 1, 2, and 3**, along with a
 
 | Module | Project | Description |
 |---|---|---|
-| Module 1 | ESP32 Sensor Monitoring, Chattering & Fault Protection System | Sensor monitoring, control modes, chattering behavior, and fault protection. |
+| Module 1 | Soil Moisture Monitoring and Automatic Irrigation System (Arduino Uno) | Soil moisture sensing, pump control through a relay with hysteresis to prevent chattering, LED status indicators, and blocking vs non-blocking firmware comparison. |
 | Module 2 | Smart Plant Watering System | An automated plant watering system using sensors and ESP32-based control. |
 | Module 3 | IoT Practicum Module 3 | Practicum implementation, experiments, and system development. |
 
 ## 🚀 Main Project — Group 3
 
-### Smart Fire Detection and Alert System
+### Soil Moisture Monitoring and Automatic Irrigation System
 
-**Prototipe Pendeteksi Kebakaran Otomatis Berbasis ESP32 dan Cloud Notification**
+**Prototipe Monitoring Kelembapan Tanah dan Penyiraman Otomatis Berbasis Arduino Uno**
 
-A prototype designed to detect potential fire conditions using an ESP32 microcontroller and sensor-based monitoring. The system is intended to provide automated detection and cloud-based notifications to support faster awareness of potential fire incidents.
+A prototype that reads soil moisture with an analog sensor and automatically controls a water pump through a relay. Sensor readings and pump status are sent over the serial port and shown on a responsive web dashboard.
 
 #### 🎯 Project Objectives
 
-- Develop an automatic fire detection prototype using ESP32.
-- Integrate sensors for monitoring environmental conditions related to fire detection.
-- Implement automated responses based on detected conditions.
-- Enable cloud notification for remote alerts.
-- Explore IoT-based monitoring and emergency alert systems.
+- Build an automatic soil moisture monitoring prototype using Arduino Uno.
+- Read soil moisture through the analog sensor on pin A0 using the average of 10 samples.
+- Control a water pump through a relay with hysteresis so the relay does not chatter.
+- Show system status with a green LED (wet soil) and a red LED (dry soil).
+- Compare two firmware approaches: blocking (`delay()`) and non-blocking (`millis()`).
+- Display real-time data on a responsive web dashboard.
 
 #### ⚙️ Key Technologies
 
-- **Microcontroller:** ESP32
-- **Programming:** C/C++
+- **Microcontroller:** Arduino Uno (ATmega328P)
+- **Programming:** C/C++ (Arduino framework)
 - **Development Environment:** PlatformIO / Visual Studio Code
-- **IoT Communication:** Wi-Fi
-- **System Integration:** Sensors, firmware, cloud notification
+- **Communication:** Serial (USB), 9600 baud
+- **Dashboard:** HTML, CSS, JavaScript with Web Serial API (Chrome / Edge)
+- **System Integration:** Soil moisture sensor, relay, pump, LEDs, firmware, dashboard
+
+## 🔌 Pin Configuration
+
+| Component | Pin |
+|---|---|
+| Soil moisture sensor | A0 |
+| Relay (pump) | 7 |
+| Red LED | 6 |
+| Green LED | 5 |
+
+## 🧠 Control Logic
+
+- `A0 < 480`: soil is wet, green LED on, pump OFF.
+- `A0 >= 520`: soil is dry, red LED on, pump ON.
+- Between 480 and 520, the previous state is kept (hysteresis, `ambangKering = 500`, `histeresis = 20`).
+- If the relay module is active LOW, set `relayAktifLow = true`.
+
+## 🧪 Firmware Versions
+
+| File | Environment | Description |
+|---|---|---|
+| `src/blocking.cpp` | `blocking` | Uses `delay(3000)`, the simplest version. The CPU waits during the delay. |
+| `src/nonblocking.cpp` | `nonblocking` | Uses `millis()`, so other tasks can be added (default). |
+
+```bash
+pio run -e blocking -t upload
+pio run -e nonblocking -t upload
+pio device monitor
+```
+
+## 🖥️ Web Dashboard
+
+The dashboard is in the `dashboard/` folder and reads the serial output directly from the Arduino.
+
+1. Close the PlatformIO Serial Monitor.
+2. Open `dashboard/index.html` with the VS Code **Live Server** extension, in Chrome or Edge.
+3. Click **Hubungkan Arduino** and choose the port. Next time it connects automatically.
+4. Without hardware, the dashboard runs in demo mode with simulated data.
+
+## 📁 Repository Structure
+
+```
+soil-moisture-iot/
+├─ src/
+│  ├─ blocking.cpp
+│  └─ nonblocking.cpp
+├─ dashboard/
+│  └─ index.html
+└─ platformio.ini
+```
 
 ## 👥 Team Members — Group 3
 
@@ -53,7 +105,7 @@ A prototype designed to detect potential fire conditions using an ESP32 microcon
 
 | Tool | Purpose |
 |---|---|
-| ESP32 | Main microcontroller |
+| Arduino Uno | Main microcontroller |
 | Visual Studio Code | Code editor |
 | PlatformIO | Firmware development and build management |
 | Git & GitHub | Version control and project documentation |
@@ -64,9 +116,9 @@ A prototype designed to detect potential fire conditions using an ESP32 microcon
 - [x] Practicum Module 1
 - [x] Practicum Module 2
 - [x] Practicum Module 3
-- [ ] Main Project Development
-- [ ] Hardware Integration
-- [ ] Testing & Evaluation
+- [x] Main Project Development
+- [x] Hardware Integration
+- [x] Testing & Evaluation
 - [ ] Final Documentation
 
 ---
